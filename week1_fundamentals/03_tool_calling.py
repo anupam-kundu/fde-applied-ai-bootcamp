@@ -6,8 +6,7 @@ from google.genai import types
 load_dotenv()
 client = genai.Client()
 
-# 1. Define a regular Python function (simulating an enterprise database lookup)
-# Notice the type hints and clear docstring—Gemini reads these to know WHEN and HOW to use the tool!
+# 1. Define the Python tool with clear type hints and docstring
 def get_order_status(order_id: str) -> dict:
     """Look up the current shipping and payment status of a customer order by its order ID.
 
@@ -20,15 +19,21 @@ def get_order_status(order_id: str) -> dict:
     }
     return fake_database.get(order_id.upper(), {"error": "Order ID not found"})
 
-# 2. Pass the Python function into the tools list
-# The Google GenAI SDK automatically handles the tool-call loop for Python functions!
-response = client.models.generate_content(
+# 2. Create a chat session with the tool attached
+chat = client.chats.create(
     model="gemini-3.5-flash-lite",
-    contents="Hi, I ordered a laptop under ID ord-101. Where is my package and when will it arrive?",
     config=types.GenerateContentConfig(
         tools=[get_order_status],
-        temperature=0,  # Keep deterministic for enterprise tool use
+        temperature=0,
     ),
 )
 
-print("Final AI Response:\n", response.text)
+# 3. Send a message—the chat object handles the automatic function call cleanly
+response = chat.send_message(
+    "Hi, I ordered a laptop under ID ord-101. Where is my package and when will it arrive?"
+)
+print("Turn 1 AI Response:\n", response.text)
+
+# 4. Bonus: Ask a follow-up question in the same chat session!
+followup = chat.send_message("What about order ORD-102?")
+print("\nTurn 2 AI Response:\n", followup.text)
